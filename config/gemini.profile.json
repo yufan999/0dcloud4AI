@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "app": {
+    "id": "gemini",
+    "displayName": "Gemini App",
+    "proxyStrategy": "system",
+    "strategyNote": "This app refuses to start when --proxy-server or any other network-override switch is on the command line. Its launcher therefore passes no proxy switches; the proxy has to come from the Windows system proxy or a per-app driver.",
+    "variants": [
+      {
+        "id": "desktop",
+        "displayName": "Gemini (Google desktop app)",
+        "installDir": "%LOCALAPPDATA%\\Google\\Gemini",
+        "exe": "Gemini.exe",
+        "exeCandidates": ["app-*\\Gemini.exe"],
+        "settingsDir": "",
+        "settingsRelative": "",
+        "logDir": "%LOCALAPPDATA%\\Google\\Gemini\\logs"
+      }
+    ],
+    "processes": [
+      "Gemini.exe",
+      "GeminiAppLauncher.exe",
+      "GeminiCrashpadHandler.exe"
+    ]
+  },
+  "proxy": {
+    "url": "http://127.0.0.1:17891",
+    "host": "127.0.0.1",
+    "port": 17891,
+    "scheme": "http",
+    "bypass": ["localhost", "127.0.0.1", "::1"],
+    "requiresAuth": false
+  },
+  "domains": [
+    "gemini.google.com",
+    "google.com",
+    "googleapis.com",
+    "gstatic.com",
+    "googleusercontent.com"
+  ],
+  "clash": {
+    "proxyGroup": "Proxy",
+    "proxyGroupConfirmed": true,
+    "emitProcessRules": false,
+    "finalRule": "MATCH"
+  },
+  "settingsPatch": {
+    "enabled": false,
+    "reason": "Gemini App settings.json holds only UI and shortcut preferences (no proxy keys). Patching proxy keys there would be inert.",
+    "proxySupport": "override",
+    "strictSsl": true
+  },
+  "launcher": {
+    "disableQuic": true,
+    "fileName": "start-gemini.bat",
+    "extraArgs": []
+  },
+  "localRelay": {
+    "enabled": false,
+    "engine": "sing-box",
+    "listenHost": "127.0.0.1",
+    "listenPort": 20809,
+    "upstream": "http://127.0.0.1:17891"
+  },
+  "firewall": {
+    "enabled": true,
+    "rulePrefix": "0dcloud4AI-gemini",
+    "allowLoopbackOnly": true
+  },
+  "verify": {
+    "logTailLines": 400,
+    "timeoutSeconds": 8
+  },
+  "safety": {
+    "defaultPlanOnly": true,
+    "requireAdminForFirewall": true,
+    "backupBeforePatch": true
+  }
+}
