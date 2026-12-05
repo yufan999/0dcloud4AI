@@ -1,19 +1,13 @@
-# Never publish live proxy credentials or machine-specific configuration.
-config.json
-config.json.backup-*
-.*.tmp
-*.local.json
-*.secrets.*
-.env
-.env.*
+# generated artifacts - rebuild with src\Invoke-Apply.ps1
+out/*
+!out/.gitkeep
 
-# Runtime output.
+# local settings backups
+*.bak-*
+
+# temp
+*.tmp
 *.log
-*.log.previous
-status.txt
 
-# OS and editor metadata.
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
+# release artifacts - attach to a GitHub release instead of committing
+dist/

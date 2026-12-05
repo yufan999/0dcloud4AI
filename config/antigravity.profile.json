@@ -1,0 +1,89 @@
+{
+    "schemaVersion":  1,
+    "app":  {
+                "id":  "antigravity",
+                "displayName":  "Antigravity",
+                "variants":  [
+                                 {
+                                     "id":  "desktop",
+                                     "displayName":  "Antigravity (Desktop 2.x)",
+                                     "installDir":  "%LOCALAPPDATA%\\Programs\\Antigravity",
+                                     "exe":  "Antigravity.exe",
+                                     "settingsDir":  "%APPDATA%\\Antigravity"
+                                 },
+                                 {
+                                     "id":  "ide",
+                                     "displayName":  "Antigravity IDE (1.2x)",
+                                     "installDir":  "%LOCALAPPDATA%\\Programs\\Antigravity IDE",
+                                     "exe":  "Antigravity.exe",
+                                     "settingsDir":  "%APPDATA%\\Antigravity IDE"
+                                 }
+                             ],
+                "processes":  [
+                                  "Antigravity.exe",
+                                  "language_server.exe",
+                                  "language_server_windows_x64.exe",
+                                  "agy.exe"
+                              ],
+                "languageServerRelatives":  [
+                                                "resources\\bin\\language_server.exe",
+                                                "resources\\app\\extensions\\antigravity\\bin\\language_server_windows_x64.exe"
+                                            ],
+                "languageServerPattern":  "language_server*.exe",
+                "cliRelative":  "bin\\antigravity.cmd"
+            },
+    "proxy":  {
+                  "url":  "http://127.0.0.1:17891",
+                  "host":  "127.0.0.1",
+                  "port":  17891,
+                  "scheme":  "http",
+                  "bypass":  [
+                                 "localhost",
+                                 "127.0.0.1",
+                                 "::1"
+                             ],
+                  "requiresAuth":  false
+              },
+    "domains":  [
+                    "googleapis.com",
+                    "google.com",
+                    "gstatic.com",
+                    "antigravity.google"
+                ],
+    "clash":  {
+                  "proxyGroup":  "Proxy",
+                  "proxyGroupConfirmed":  true,
+                  "emitProcessRules":  false,
+                  "finalRule":  "MATCH"
+              },
+    "settingsPatch":  {
+                          "enabled":  true,
+                          "proxySupport":  "override",
+                          "strictSsl":  true
+                      },
+    "launcher":  {
+                     "disableQuic":  true,
+                     "fileName":  "start-antigravity.bat"
+                 },
+    "localRelay":  {
+                       "enabled":  false,
+                       "engine":  "sing-box",
+                       "listenHost":  "127.0.0.1",
+                       "listenPort":  20808,
+                       "upstream":  "http://127.0.0.1:17891"
+                   },
+    "firewall":  {
+                     "enabled":  true,
+                     "rulePrefix":  "0dcloud4AI",
+                     "allowLoopbackOnly":  true
+                 },
+    "verify":  {
+                   "logTailLines":  400,
+                   "timeoutSeconds":  8
+               },
+    "safety":  {
+                   "defaultPlanOnly":  true,
+                   "requireAdminForFirewall":  true,
+                   "backupBeforePatch":  true
+               }
+}

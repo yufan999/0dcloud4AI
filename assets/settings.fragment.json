@@ -1,0 +1,7 @@
+{
+  "$comment": "Merge these four keys into the application's User/settings.json. Do not write this file over the app settings; merge it.",
+  "http.proxy": "http://127.0.0.1:17891",
+  "http.proxySupport": "override",
+  "http.proxyStrictSSL": true,
+  "http.noProxy": ["localhost", "127.0.0.1", "::1"]
+}

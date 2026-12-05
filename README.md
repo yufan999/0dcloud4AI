@@ -1,131 +1,169 @@
-# Claude Desktop Proxy Guard
+# 0dcloud4AI
 
-[![Validate skill](https://github.com/Joker-chichi/claude-proxy-guard/actions/workflows/validate.yml/badge.svg)](https://github.com/Joker-chichi/claude-proxy-guard/actions/workflows/validate.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+让 AI 桌面应用的网络请求经 **0dcloud**(`127.0.0.1:17891`)出网,**不启用 TUN**。当前支持两个应用,机制不同:
 
-一套面向 Windows Claude Desktop 的 sing-box 本地代理与防火墙隔离方案，同时也是可安装的 Codex Skill。
+| App | 目录 | 代理机制 | settings.json 补丁 |
+|---|---|---|---|
+| **Antigravity** | `config\antigravity.profile.json` | 进程环境变量(Go 后端只认 env)+ `settings.json`(覆盖 Electron 外壳) | 有 |
+| **Gemini App** | `config\gemini.profile.json` | **Windows 系统代理**(该应用拒绝 `--proxy-server`,见下) | 无(其 settings.json 只有快捷键/界面偏好) |
 
-> 本项目用于可审计的网络路由与隐私隔离，不保证账号安全，也不能改变 Claude 的地区、付款或服务资格。请仅在 Anthropic 当前支持的地区使用，并遵守服务条款。
+> 状态:**两个应用均已在本机实测可用**(2026-12-05)。自检 43 项断言全通过。
 
-## 工作方式
+切换目标用 `-App gemini`,不带该参数默认 `antigravity`。
 
-```text
-Claude Desktop MSIX
-        │ 仅允许 IPv4 127.0.0.1:20808
-        ▼
-     sing-box
-        │ HTTP 或 SOCKS 上游
-        ▼
-   用户自己的代理服务
-        ▼
-     Internet
-```
+---
 
-它不会启用 TUN，也不依赖 Windows 系统代理或常见的 `7890` 端口。Claude MSIX 包的出站流量由 Windows 防火墙限制；本地代理不可用时，Claude 应保持断网，而不是回退为直连。
-
-## 主要能力
-
-- 生成仅监听 `127.0.0.1` 的 sing-box 配置。
-- 写入前运行 `sing-box check`，备份旧配置并原子替换。
-- 将含凭据的配置 ACL 限制为当前用户、Administrators 和 SYSTEM。
-- 按 Claude 的 Package Family 创建 fail-closed 防火墙规则。
-- 事务化更新规则；更新失败时保留临时阻断规则。
-- 通过 Windows `ApplicationActivationManager` 启动 Claude MSIX。
-- 提供独立、无扩展、固定代理参数的 Edge/Chrome 配置目录。
-- 安装登录自启任务、受控桌面快捷方式，以及保留用户数据的卸载流程。
-- 在 Windows PowerShell 5.1 上执行自动化测试，并通过 Gitleaks 检查提交历史。
-
-## 环境要求
-
-- Windows 10/11；已在 Windows 11 与 Windows PowerShell 5.1 上测试。
-- 已安装 Claude Desktop MSIX。
-- 已安装 [sing-box](https://sing-box.sagernet.org/)；已测试 1.14.2。
-- 一个由用户合法取得的 HTTP/HTTPS 或 SOCKS5 上游代理。
-- 安装防火墙规则和计划任务时需要管理员 PowerShell。
-
-## 使用原则
-
-- 中文界面、中文输入或本地时区本身不是可靠的账号风险结论，也不需要为了“看起来像当地人”而强行伪装。保持系统时间准确，语言与时区按本人真实使用习惯设置即可。
-- 比所谓“纯净 IP 分数”更重要的是出口专用、稳定、可验证：单设备优先使用一个低变动的固定端点，不要把轮换代理池当作“魔法池”，也不要在登录、验证和付款期间频繁跨国家、ASN 或 IP 跳转。
-- “纯净”“零风控”都不是可验证的保证。第三方检测只能提供线索；购买前仍需检查当前价格、期限、流量、续费与退款条件。个人遇到的月费只能作为预算案例，不能写成长期固定价格。
-- 官方注册流程支持邮箱或 Google 登录。强烈建议优先使用本人长期控制、已配置恢复方式和 MFA 的 Google 账号；项目经验认为这样更有利于保持登录与恢复链路完整，并可能减少额外手机验证，但这不是 Anthropic 公布的概率结论，也不保证免验证。
-- 若出现手机号验证，优先使用本人长期控制且符合当前要求的号码。第三方接码或临时号码是部分用户会自行尝试的高风险路径，但不受官方保证，可能无法通过、被重复使用、泄露验证码，并导致账号无法找回或订阅损失；本项目不代办、不推荐供应商，也不提供绕过步骤，是否承担这些后果由用户在核查当前规则后自行决定。证件和人脸验证必须由账号本人使用自己的真实材料完成，不能借用他人身份、代扫脸或交出远程控制。
-- **中国护照实测可用：**截至 2026 年 10 月，项目作者已使用本人的有效中国大陆护照完成 Claude/Persona 的护照验证与真人自拍。遇到个人 KYC 时，可以优先使用本人实体中国护照；选择 `China` 和 `Passport`，按页面要求拍摄原件并由本人完成自拍。不同账号可能进入不同验证模板，实测通过不等于承诺所有账号必过，也不改变 Anthropic 的地区资格规则。
-- **手机线路是重点：**从电脑扫码转到手机前，先确认本人实际身处 Anthropic 当前支持的地区，再确认手机系统时间正确、验证页面可以正常访问，且手机使用安全、稳定、与真实所在地及电脑会话一致的预期线路。若本人不在支持地区，应暂停并等实际移动到支持地区或政策变化后再尝试；若人已在支持地区但手机出口错误、泄漏或不稳定，应先修复网络配置并重新核验。验证开始后不要切换 Wi-Fi、蜂窝网络、国家或出口 IP；手机与电脑出现明显的地区或出口跳变可能导致流程失败。仅修改手机 IP 不会使不受支持地区的用户获得资格。
-- 可以在付费前安排约 72 小时的观察期，用来确认端点是否稳定、出口是否一致；这不是保证安全的“养号”，也不应制造虚假互动。
-
-完整判断与操作清单见 [references/account-environment-consistency.md](references/account-environment-consistency.md)。
-
-## 快速开始
-
-克隆仓库：
+## 一、日常使用(只需两步)
 
 ```powershell
-git clone https://github.com/Joker-chichi/claude-proxy-guard.git
-Set-Location .\claude-proxy-guard
+# 1. 确认 0dcloud 已连接(节点避开香港);Gemini 还需要"系统代理"开着
+# 2. 启动对应应用
+.\out\start-antigravity.bat
+.\out\start-gemini.bat
 ```
 
-先以普通 PowerShell 预览，不修改系统：
+就这些。关掉应用、重启电脑、换节点都**不需要**重跑 Apply。
+
+两个 bat 的作用差异:
+
+| 启动器 | 实际做了什么 | 能否用桌面原图标替代 |
+|---|---|---|
+| `start-antigravity.bat` | 注入 5 个代理环境变量 + `--disable-quic` | **不能**。图标启动不继承变量,Go 后端会直连 |
+| `start-gemini.bat` | 只加 `--disable-quic` | 勉强可以,但会保留 HTTP/3(UDP 443)绕过系统代理的可能,建议仍用它 |
+
+**Gemini 的前提是系统代理开着**——它不走环境变量,而 `--proxy-server` 被应用自身的安全护栏拒绝:
+
+```
+[ERROR] [security] Gemini: refusing to start - a debugging, network-override,
+or local script/asset injection switch is present on the command line. (switch: --proxy-server)
+```
+
+代价必须说清:系统代理是**全局**的,其他读取系统代理的软件也会走 0dcloud。Gemini 做不到"仅该应用走代理"——这是应用侧限制。要恢复隔离,只能上 Proxifier / ProxyBridge 一类进程级驱动。
+
+## 二、首次部署
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1 `
-  -Server 203.0.113.10 -ServerPort 12323 -Username USERNAME `
-  -Protocol http -PlanOnly
+cd 0dcloud4AI
+
+# 1. 只看现状与计划(零副作用)
+.\scripts\Invoke-Plan.ps1
+.\scripts\Invoke-Plan.ps1 -App gemini
+
+# 2. 生成产物并打补丁(Antigravity 会写 settings.json,先备份)
+.\scripts\Invoke-Apply.ps1
+.\scripts\Invoke-Apply.ps1 -App gemini
+
+# 3. 把规则粘进 0dcloud(粘在 MATCH 之前)
+#    out\clash-rules-antigravity.yaml / out\clash-rules-gemini.yaml
+
+# 4. 用启动器启动,然后验证
+.\scripts\Invoke-Verify.ps1 -IncludeNetwork
+.\scripts\Invoke-Verify.ps1 -App gemini -IncludeNetwork
+
+# 5. 需要撤回时(按 app 分别回滚)
+.\scripts\Invoke-Rollback.ps1
+.\scripts\Invoke-Rollback.ps1 -App gemini
 ```
 
-确认计划后，从管理员 PowerShell 运行同一命令并移除 `-PlanOnly`。脚本会在本机安全提示框中读取代理密码；不要把密码写进命令行、Issue、聊天或截图。
+## 三、何时必须重跑 Apply
 
-安装完成后使用桌面上的以下入口：
+| 触发 | 原因 | 先看哪里 |
+|---|---|---|
+| 应用升级/重装,目录或 exe 名变了 | 启动器写死绝对路径 | Plan 的 P1 |
+| `out\` 被删或换机器 | 产物不随应用走 | 目录不存在 |
+| 改了 profile(端口、域名、组名、开关) | 产物不会自动跟随 | — |
+| `settings.json` 被重置(仅 Antigravity) | 补丁丢失 | Verify 的 V4 |
+| 0dcloud 本地端口变了 | 启动器与规则都写着端口 | Verify 的 V1 |
+| 新增或改名了进程 | 防火墙规则按 exe 路径写死 | 审阅 `apply-firewall-<appId>.ps1` |
+| 换订阅后代理组名变了 | Clash 对未知组名静默丢规则 | `proxyGroupConfirmed` |
 
-- `Claude (Proxy Guard)`：检查代理和防火墙后启动 Claude。
-- `Claude Clean Browser`：打开独立的无扩展浏览器配置目录。
+## 四、命令与参数
 
-## 检查与测试
+| 脚本 | 作用 | 副作用 |
+|---|---|---|
+| `scripts\Invoke-Plan.ps1` | 探测安装、校验配置、输出动作计划 | 无 |
+| `scripts\Invoke-Apply.ps1` | 生成产物 + 打 settings 补丁 | 写 `out\`、改配置(先备份) |
+| `scripts\Invoke-Verify.ps1` | V1–V8 只读验证 | 无(`-IncludeNetwork` 发一次 HEAD 请求) |
+| `scripts\Invoke-Rollback.ps1` | 还原备份、删除产物 | 撤销 |
+| `scripts\Export-Skill.ps1` | 打包为可分发的 skill zip | 写 `dist\` |
+| `tests\Run-Tests.ps1` | 43 项自检,全程在 `%TEMP%` | 仅临时目录 |
 
-只读检查本机配置、监听进程和出口：
+常用开关:
+
+- `-App <antigravity|gemini>`:选择目标,决定读哪份 profile 与产物前缀。
+- `-ProxyGroup "<组名>"`:Plan 仅内存预览;Apply 写回 profile(先备份)并置 `proxyGroupConfirmed`。
+- `-ExePath "<exe 全路径>"`:自动探测失败时手动指定。
+- `-PlanOnly` / `-SkipSettings` / `-IncludeNetwork` / `-IncludeOptional`:空跑、不碰配置、真实探测、附带生成可选产物。
+
+## 五、验证项与策略差异
+
+| ID | 含义 | 适用 |
+|---|---|---|
+| V1 | 代理端口在监听 | 全部 |
+| V2 | 经代理能拿到任意 HTTP 响应 | 全部 |
+| V3 | 应用进程在跑 | 全部 |
+| V4 | `settings.json` 含 `http.proxy` | 仅 Antigravity |
+| V5 | 子进程环境变量继承(**人工**) | 仅 Antigravity |
+| V6 | 日志特征扫描 | 全部 |
+| V7 | 因果反证(**人工**:断代理后必须失败) | 全部 |
+| V8 | Antigravity 无;Gemini 查**系统代理**是否指向 17891 | 仅 Gemini |
+
+V7 是唯一能证明"流量真的走了代理"的检查,建议至少做一次。
+
+## 六、目录结构
+
+```
+20261205_0dcloud4AI\
+├─ SKILL.md / README.md / PROJECT_DRAFT.md / CHANGELOG.md / LICENSE
+├─ config\
+│  ├─ antigravity.profile.json
+│  └─ gemini.profile.json
+├─ scripts\  (Ag.psm1 + 4 个 Invoke-* + Export-Skill.ps1)
+├─ references\  (01 架构 / 02 操作 / 03 验证 / 04 边界)
+├─ assets\settings.fragment.json
+├─ out\         产物,按 <appId> 区分
+│  ├─ start-antigravity.bat / start-gemini.bat
+│  ├─ clash-rules-<appId>.yaml
+│  ├─ apply-firewall-<appId>.ps1     默认生成,从不自动执行
+│  ├─ singbox-relay-<appId>.json     需 -IncludeOptional
+│  └─ manifest-<appId>.json          回滚依据
+└─ tests\Run-Tests.ps1
+```
+
+## 七、作为 Skill 使用
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\inspect-claude-proxy.ps1 -CheckExit
+.\scripts\Export-Skill.ps1                      # 打包到 dist\
+Expand-Archive .\dist\0dcloud4ai-0.1.4.zip -DestinationPath $env:TEMP\pkg -Force
+Copy-Item -Recurse -Force "$env:TEMP\pkg\0dcloud4ai" "$env:USERPROFILE\.workbuddy\skills\"
 ```
 
-运行仓库测试：
+## 八、设计取舍
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\test-skill.ps1
-```
+1. **脚本全 ASCII**。PS 5.1 会把无 BOM 的 UTF-8 `.ps1` 当 ANSI 读,中文注释会变乱码甚至改变语义。代价是控制台英文,收益是不因编码翻车。
+2. **默认只计划、不执行**。Apply 需输入 `yes` 才落盘;防火墙脚本只生成不运行;改配置前强制备份。
+3. **不信任单一可执行文件路径**。Antigravity 的语言服务、Gemini 的版本化 `app-<version>\`,都用候选列表 + 模式搜索兜底。
 
-## 卸载
+## 九、安全与边界
 
-先预览：
+- 不下载安装任何二进制;不启用 TUN;不改系统代理(**Gemini 例外:它必须依赖你手动开启的系统代理**)。
+- 唯一动过的注册表是 Gemini 的开机自启项,已删除,见下。
+- `apply-firewall-<appId>.ps1` 会阻断目标程序的非回环出站,必须人工审阅后以管理员运行,可用 `-Remove` 撤销。
+- 只覆盖 HTTP/HTTPS;QUIC 用 `--disable-quic` 规避;非 HTTP 原始连接仍需防火墙层才能强制。
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\uninstall.ps1 -PlanOnly
-```
+## 十、当前状态与已知问题
 
-再从管理员 PowerShell 移除 `-PlanOnly` 执行。默认只删除本项目创建的计划任务、防火墙规则和快捷方式，并保留配置及 Claude/浏览器用户数据。需要把运行目录移到可恢复归档时，增加 `-ArchiveRuntime`。
+| 项 | 状态 |
+|---|---|
+| Antigravity | 可用。`settings.json` 已含 `http.proxy`;语言服务为 `resources\bin\language_server.exe` |
+| Gemini App | 可用。走系统代理;`--proxy-server` 被应用拒绝,启动器已不带该参数 |
+| 开机自启 | **已关闭**:`Roaming\gemini\settings.json` 的 `openAtLogin: false`,并删除 `HKCU\...\Run\Gemini`。恢复方法见 `out\autostart-gemini-restore.txt` |
+| 代理组名 | 已确认为 `Proxy`(Selector),另有 `GLOBAL`、`故障转移`、`自动选择` |
+| 待补 | 0dcloud「自定义代理域名」当前缺 `googleapis.com`(OAuth 与 Cloud Code 都走该域);未补也能通,说明规则命中了兜底策略,但显式补上更稳 |
+| 版本 | v0.1.4,自检 43 项通过 |
 
-## 安全边界
+## 十一、源流与致谢
 
-- 本项目不能验证或保证代理 IP“纯净”，也不能消除平台风控。
-- 防火墙规则针对 Claude MSIX 包，不等同于 Hyper-V 虚拟机或完整设备隔离。
-- 上游代理能够观察部分连接元数据；请自行评估其信誉和隐私政策。
-- Claude、Windows、浏览器或 sing-box 更新后，应重新运行测试及只读检查。
-- 不要自动化账号注册、验证码、批量登录或身份/地区伪装。
-- 第三方接码或临时号码可能带来验证失败、号码复用、隐私泄露、账号无法恢复和订阅损失；本项目只披露风险，不代办或提供绕过步骤。借证件、代扫脸、冒充他人以及交出密码、Cookie、MFA 或远程控制不属于可接受的验证路径。
+本仓库是 `Joker-chichi/claude-proxy-guard` 的 fork,沿用其 MIT 许可并保留原作者版权声明(见 `LICENSE`)。
 
-完整代理工作流和执行约束见 [SKILL.md](SKILL.md)，账号与环境一致性见 [references/account-environment-consistency.md](references/account-environment-consistency.md)，Windows 隔离设计见 [references/windows-isolation.md](references/windows-isolation.md)。
-
-## 关联披露
-
-- `https://iproyal.cn/?r=chichi` 含项目作者的邀请码，作者可能获得佣金或奖励。
-- 项目作者声明其拥有并使用 `https://chipays.vip/` 提供 Claude Pro 代充；该网站不属于 Anthropic。应优先选择 Anthropic 官方付款方式，并自行核查当前价格、退款、隐私和交付条款。
-
-### 充值前的重要提醒
-
-请把充值或开通付费计划后触发额外验证视为显著风险。部分用户反馈充值后更容易出现付款、安全、手机号或身份验证，但 Anthropic 没有公开可量化的概率，因此不能断言一定发生或承诺不会发生。
-
-付款前应确认本人能够访问账号邮箱、MFA 和恢复渠道，并愿意使用真实、符合资格的信息亲自完成任何官方验证。不要把密码、短信/MFA/邮箱验证码、Cookie 或远程控制权限交给代充方。如果无法或不愿完成可能出现的验证，应暂缓充值；同时保存商品说明、订单与退款条款，因为付款不代表审核发生时仍能立即或持续获得订阅权益。
-
-## 许可证
-
-本项目采用 [MIT License](LICENSE)。
+当前分支的实现是**独立编写的 PowerShell 工具链**,未复用上游代码;上游的 fail-closed 出站隔离思路与 Windows 隔离设计对本项目有参考价值。上游的 Claude 专用脚本与文档已从本分支移除,但仍可从 git 历史中取回。
